@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#17131f">
+  <title>Atelier Flow</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <a id="back" class="button" href="#/" hidden>← Главная</a>
+    <h1>Atelier Flow</h1>
+    <p id="subtitle"></p>
+  </header>
+  <main id="view-home" class="home">
+    <nav class="tabs" aria-label="Раздел">
+      <button type="button" id="tab-fabric" aria-pressed="true">Ткань</button>
+      <button type="button" id="tab-yarn" aria-pressed="false">Пряжа</button>
+    </nav>
+    <section class="section" id="home-fabric">
+      <div class="head"><h2>Мои проекты</h2><span class="row"><a class="button stash-link" href="#/stash">Запасы</a><a class="button primary" href="#/catalog-fabric">Новый</a></span></div>
+      <div id="list-fabric" class="list"></div>
+      <div class="tiles">
+        <a class="tile coral" href="#/catalog-fabric"><b>Модели</b></a>
+        <a class="tile violet" href="#/cut"><b>Своё изделие</b></a>
+        <label class="button tile mint">Лекало<input type="file" id="upload-fabric" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf"></label>
+      </div>
+    </section>
+    <section class="section" id="home-yarn" hidden>
+      <div class="head"><h2>Мои проекты</h2><span class="row"><a class="button stash-link" href="#/stash">Запасы</a><a class="button primary" href="#/catalog-yarn">Новый</a></span></div>
+      <div id="list-yarn" class="list"></div>
+      <div class="tiles">
+        <a class="tile coral" href="#/catalog-yarn"><b>Модели</b></a>
+        <a class="tile violet" href="#/build"><b>Своя вещь</b></a>
+        <button type="button" class="tile mint" id="new-chart">Схема</button>
+        <a class="tile mint" href="#/scan"><b>Скан</b></a>
+        <a class="tile coral" href="#/crochet"><b>Крючок</b></a>
+        <a class="tile sun" href="#/signs"><b>Знаки</b></a>
+        <a class="tile pink" href="#/tech"><b>Петли</b></a>
+        <a class="tile sun" href="#/yarn"><b>Расчёты</b></a>
+        <label class="button tile violet">Файл<input type="file" id="upload-yarn" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf"></label>
+      </div>
+    </section>
+    <p id="backup" class="note" hidden></p>
+    <div class="panel wide">
+      <h2 class="sr">Перенос проектов</h2>
+      <p class="hint">Проекты хранятся только в этом браузере. Чтобы перенести их на другое устройство, выгрузите файл.</p>
+      <div class="row">
+        <button type="button" id="export">Экспорт</button>
+        <label class="button">Импорт<input type="file" id="import" accept=".json,application/json"></label>
+      </div>
+      <p id="home-status" class="hint" role="status"></p>
+      <p class="hint" data-keep>Версия 21</p>
+    </div>
+  </main>
+  <main id="view-stash" hidden>
+    <div class="work wide">
+      <div class="head"><h2>Пряжа</h2><button type="button" id="stash-add-yarn">Добавить</button></div>
+      <div id="stash-yarn" class="work"></div>
+      <div class="head"><h2>Ткань</h2><button type="button" id="stash-add-fabric">Добавить</button></div>
+      <div id="stash-fabric" class="work"></div>
+    </div>
+  </main>
+  <main id="view-catalog-fabric" hidden><div class="work wide"><h2 class="sr">Модели из ткани</h2><div id="catalog"></div></div></main>
+  <main id="view-catalog-yarn" hidden><div class="work wide"><h2 class="sr">Вязаные вещи</h2><div id="knit-catalog"></div></div></main>
+  <main id="view-fabric" hidden>
+    <form id="form" class="panel">
+      <h2>Мерки</h2>
+      <p class="hint">Обхваты вводите полностью. Талию отметьте шнурком и мерьте всё от него.</p>
+      <div id="measures" class="fields"></div>
+      <h2>Свобода облегания</h2>
+      <p class="hint">Прибавки даны на половину обхвата.</p>
+      <div id="eases" class="fields"></div>
+      <h2>Модель</h2>
+      <label class="row inline">Силуэт <select name="shape"><option value="straight">Прямая</option><option value="pencil">Карандаш (зауженная)</option><option value="aline">Трапеция</option></select></label>
+      <label class="check"><input type="checkbox" name="vent"> Шлица в среднем шве спинки</label>
+      <div id="vent-fields" class="fields" hidden></div>
+      <h2>Раскрой</h2>
+      <label class="check"><input type="checkbox" name="splitBelt"> Разрешить шов на поясе, если это сэкономит ткань</label>
+      <label class="check"><input type="checkbox" name="nap"> Ткань с ворсом или направленным рисунком</label>
+      <label class="check"><input type="checkbox" name="stiff"> Ткань плохо поддаётся утюжке (задние вытачки не шире 3 см)</label>
+    </form>
+
+    <section class="work">
+      <div class="panel canvas">
+        <div class="tabs" role="group" aria-label="Вид чертежа">
+          <button type="button" data-view="pieces" aria-pressed="true">Лекала</button>
+          <button type="button" data-view="construction" aria-pressed="false">Построение</button>
+        </div>
+        <div id="messages" aria-live="polite"></div>
+        <svg id="svg" role="img" aria-label="Чертёж юбки"></svg>
+      </div>
+      <div id="stats" class="panel stats"></div>
+      <div class="panel">
+        <h2>Ткань и раскладка</h2>
+        <label class="row inline">Ширина ткани
+          <select id="fabric"><option value="150">150 см</option><option value="140">140 см</option><option value="110">110 см</option><option value="90">90 см</option></select>
+        </label>
+        <svg id="cloth" role="img" aria-label="Раскладка деталей на ткани"></svg>
+        <p id="cloth-note" class="hint"></p>
+      </div>
+      <details class="panel">
+        <summary><h2>Порядок пошива</h2></summary>
+        <ol id="steps"></ol>
+        <p id="vent" class="warn"></p>
+        <p class="hint">Составлено по <a id="source" target="_blank" rel="noopener">учебной последовательности</a>; там молния в боковом шве, здесь — в среднем шве спинки.</p>
+      </details>
+      <div class="panel">
+        <h2>Печать</h2>
+        <p class="hint" data-keep>Печать 100 %. Сверьте линейку на листе.</p>
+        <div class="row">
+          <button type="button" id="test">Проверочный лист</button>
+          <button type="button" id="pdf" class="primary">Скачать выкройку PDF</button>
+        </div>
+      </div>
+      <div class="panel" id="fabric-projects">
+        <h2>Проект</h2>
+        <div class="row">
+          <input class="p-name" placeholder="Название, например «Юбка для мамы»" aria-label="Название проекта" maxlength="60">
+          <button type="button" class="p-save">Сохранить</button>
+          <button type="button" class="p-new">Новый</button>
+        </div>
+        <div class="row">
+          <select class="p-list" aria-label="Сохранённые проекты"></select>
+          <button type="button" class="p-delete">Удалить</button>
+        </div>
+        <p class="hint p-status" role="status"></p>
+      </div>
+    </section>
+  </main>
+  <main id="view-yarn" hidden>
+    <form id="knit" class="panel">
+      <h2>Образец</h2>
+      <p class="hint">Свяжите образец, постирайте и высушите его так же, как будете ухаживать за вещью.</p>
+        <div class="fields">
+          <label><span>Петель в 10 см</span><span class="num"><input name="gaugeSt" inputmode="decimal" autocomplete="off" value="22"><em>п.</em></span></label>
+          <label><span>Рядов в 10 см</span><span class="num"><input name="gaugeRows" inputmode="decimal" autocomplete="off" value="30"><em>р.</em></span></label>
+        </div>
+      <h2>Деталь</h2>
+      <p class="hint">Прямоугольная: шарф, палантин, плед, полотно свитера.</p>
+        <div class="fields">
+          <label><span>Ширина</span><span class="num"><input name="width" inputmode="decimal" autocomplete="off" value="40"><em>см</em></span></label>
+          <label><span>Высота</span><span class="num"><input name="height" inputmode="decimal" autocomplete="off" value="150"><em>см</em></span></label>
+          <label><span>Раппорт узора</span><span class="num"><input name="repeat" inputmode="decimal" autocomplete="off" value="1"><em>п.</em></span></label>
+        </div>
+      <h2>Расход пряжи</h2>
+      <p class="hint">Размер и вес образца, данные с этикетки мотка.</p>
+        <div class="fields">
+          <label><span>Ширина образца</span><span class="num"><input name="sampleWidth" inputmode="decimal" autocomplete="off" value="10"><em>см</em></span></label>
+          <label><span>Высота образца</span><span class="num"><input name="sampleHeight" inputmode="decimal" autocomplete="off" value="10"><em>см</em></span></label>
+          <label><span>Вес образца</span><span class="num"><input name="sampleWeight" inputmode="decimal" autocomplete="off" value="4"><em>г</em></span></label>
+          <label><span>Вес мотка</span><span class="num"><input name="skeinWeight" inputmode="decimal" autocomplete="off" value="50"><em>г</em></span></label>
+          <label><span>Метров в мотке</span><span class="num"><input name="skeinLength" inputmode="decimal" autocomplete="off" value="150"><em>м</em></span></label>
+        </div>
+      <h2>Прибавки и убавки в ряду</h2>
+        <div class="fields">
+          <label><span>Петель на спицах</span><span class="num"><input name="stitches" inputmode="decimal" autocomplete="off" value="100"><em>п.</em></span></label>
+          <label><span>Сколько изменить</span><span class="num"><input name="change" inputmode="decimal" autocomplete="off" value="8"><em>п.</em></span></label>
+        </div>
+      <label class="check"><input type="radio" name="action" value="inc" checked> Прибавить</label>
+      <label class="check"><input type="radio" name="action" value="dec"> Убавить</label>
+      <label class="check"><input type="checkbox" name="round"> Вяжу по кругу</label>
+    </form>
+    <section class="work">
+      <div class="panel" aria-live="polite"><h2>Петли и ряды</h2><p id="size-out" class="answer"></p></div>
+      <div class="panel" aria-live="polite"><h2>Пряжа</h2><p id="yarn-out" class="answer"></p>
+        <p class="hint">Расход пропорционален площади полотна (<a href="https://t-j.ru/how-much-yarn/" target="_blank" rel="noopener">расчёт по образцу</a>). Считается прямоугольник с тем же узором, что на образце.</p></div>
+      <div class="panel" aria-live="polite"><h2>Как распределить в ряду</h2><p id="spread-out" class="answer"></p>
+        <p class="hint">«п.» — провязать столько петель по узору. Приём равномерного распределения описан, например, у <a href="https://www.garnstudio.com/lesson.php?cid=19&amp;id=28" target="_blank" rel="noopener">DROPS</a>.</p></div>
+      <div class="panel" id="knit-projects">
+        <h2>Проект</h2>
+        <div class="row">
+          <input class="p-name" placeholder="Название, например «Шарф»" aria-label="Название проекта" maxlength="60">
+          <button type="button" class="p-save">Сохранить</button>
+          <button type="button" class="p-new">Новый</button>
+        </div>
+        <div class="row">
+          <select class="p-list" aria-label="Сохранённые проекты"></select>
+          <button type="button" class="p-delete">Удалить</button>
+        </div>
+        <p class="hint p-status" role="status"></p>
+      </div>
+    </section>
+  </main>
+  <main id="view-build" hidden>
+    <section class="work">
+      <div class="panel">
+        <div class="fields two">
+          <label class="stack"><span>Заготовка</span><select id="b-template" aria-label="Заготовка"></select></label>
+          <label class="stack"><span>Название вещи</span><input id="b-name" maxlength="60"></label>
+          <label class="stack"><span>Петель в 10 см</span><input id="b-st" inputmode="decimal" value="20"></label>
+          <label class="stack"><span>Рядов в 10 см</span><input id="b-rows" inputmode="decimal" value="28"></label>
+        </div>
+        <div id="b-preview" class="preview"></div>
+        <p id="b-summary" class="hint"></p>
+        <button type="button" id="b-knit" class="primary block">Вязать по шагам →</button>
+      </div>
+      <div class="panel" id="b-yarn"></div>
+    </section>
+    <section class="work">
+      <div id="b-pieces" class="work"></div>
+      <button type="button" id="b-add">+ Добавить деталь</button>
+      <div class="panel" id="b-projects">
+        <h2>Проект</h2>
+        <div class="row">
+          <input class="p-name" placeholder="Название, например «Свитер брату»" aria-label="Название проекта" maxlength="60">
+          <button type="button" class="p-save">Сохранить</button>
+          <button type="button" class="p-new">Новый</button>
+        </div>
+        <div class="row">
+          <select class="p-list" aria-label="Сохранённые проекты"></select>
+          <button type="button" class="p-delete">Удалить</button>
+        </div>
+        <p class="hint p-status" role="status"></p>
+      </div>
+    </section>
+  </main>
+  <main id="view-cut" hidden>
+    <section class="work">
+      <div class="panel">
+        <div class="fields two">
+          <label class="stack"><span>Название</span><input id="c-name" maxlength="60"></label>
+          <label class="stack"><span>Припуск на швы, см</span><input id="c-allow" inputmode="decimal"></label>
+        </div>
+        <div id="c-preview" class="preview"></div>
+        <button type="button" id="c-pdf" class="primary block">Раскладка и PDF →</button>
+      </div>
+    </section>
+    <section class="work">
+      <div id="c-pieces" class="work"></div>
+      <button type="button" id="c-add">+ Добавить деталь</button>
+      <div class="panel" id="c-projects">
+        <h2>Проект</h2>
+        <div class="row">
+          <input class="p-name" placeholder="Название, например «Шоппер»" aria-label="Название проекта" maxlength="60">
+          <button type="button" class="p-save">Сохранить</button>
+          <button type="button" class="p-new">Новый</button>
+        </div>
+        <div class="row">
+          <select class="p-list" aria-label="Сохранённые проекты"></select>
+          <button type="button" class="p-delete">Удалить</button>
+        </div>
+        <p class="hint p-status" role="status"></p>
+      </div>
+    </section>
+  </main>
+  <main id="view-scan" hidden>
+    <section class="panel">
+      <h2>1. Фото листа</h2>
+      <p class="hint">Снимайте сверху при ровном свете. Рисуйте тёмной ручкой: | лицевая, — или точка изнаночная, ○ накид, / \ две вместе. Для узора из цветов закрашивайте клетки целиком.</p>
+      <p class="legend-signs">| лиц. · — изн. · ○ накид · ╱ ╲ две вместе</p>
+      <label class="button primary block">Сфотографировать или выбрать<input type="file" id="s-file" accept="image/png,image/jpeg,image/webp,application/pdf"></label>
+      <h2>2. Размер рисунка</h2>
+      <div class="fields two">
+        <label class="stack"><span>Клеток в ширину</span><input id="s-cols" type="number" min="2" max="80" value="10"></label>
+        <label class="stack"><span>Клеток в высоту</span><input id="s-rows" type="number" min="2" max="100" value="10"></label>
+      </div>
+      <label class="check"><input type="radio" name="s-mode" value="signs" checked> Значки ручкой</label>
+      <label class="check"><input type="radio" name="s-mode" value="colors"> Закрашенные клетки (до 4 цветов)</label>
+      <label class="stack"><span>Пустая клетка — это</span><select id="s-empty"><option value="0">лицевая петля</option><option value="1">изнаночная петля</option></select></label>
+    </section>
+    <section class="work">
+      <p id="s-status" class="hint" role="status"></p>
+      <div id="s-work" class="panel" hidden>
+        <h2>3. Совместите сетку</h2>
+        <p class="hint">Красные линии должны лечь на линии листа.</p>
+        <button type="button" id="s-count" class="small">Посчитать клетки</button>
+        <canvas id="s-canvas"></canvas>
+        <button type="button" id="s-run" class="primary block">Распознать →</button>
+      </div>
+    </section>
+  </main>
+  <main id="view-tech" hidden>
+    <div id="tech" class="work wide"></div>
+  </main>
+  <main id="view-crochet" hidden>
+    <form id="cr-form" class="panel">
+      <label class="stack"><span>Что вяжем</span><select name="item"><option value="circle">Идеальный круг</option><option value="raglan">Кофточка-накидка реглан</option></select></label>
+      <div id="cr-circle" class="fields two">
+          <label class="stack"><span>Столбик</span><select name="kind"><option value="sc">без накида</option><option value="hdc">полустолбик</option><option value="dc">с накидом</option></select></label>
+          <label class="stack"><span>Диаметр, см</span><input name="diameter" inputmode="decimal" autocomplete="off" value="20"></label>
+          <label class="stack"><span>Рядов в 10 см</span><input name="crows" inputmode="decimal" autocomplete="off" value="" placeholder="авто"></label>
+      </div>
+      <div id="cr-raglan" class="fields two" hidden>
+          <label class="stack"><span>Обхват горловины, см</span><input name="neck" inputmode="decimal" autocomplete="off" value="38"></label>
+          <label class="stack"><span>Обхват груди, см</span><input name="chest" inputmode="decimal" autocomplete="off" value="90"></label>
+          <label class="stack"><span>Глубина проймы, см</span><input name="depth" inputmode="decimal" autocomplete="off" value="21"></label>
+          <label class="stack"><span>Длина, см</span><input name="length" inputmode="decimal" autocomplete="off" value="45"></label>
+          <label class="stack"><span>Столбиков в 10 см</span><input name="st10" inputmode="decimal" autocomplete="off" value="16"></label>
+          <label class="stack"><span>Рядов с/н в 10 см</span><input name="rows10" inputmode="decimal" autocomplete="off" value="8"></label>
+      </div>
+    </form>
+    <section class="work">
+      <div class="panel"><div id="cr-picture" class="preview"></div><p id="cr-summary" class="answer"></p><ol id="cr-steps"></ol></div>
+      <div class="panel" id="cr-projects">
+        <h2>Проект</h2>
+        <div class="row">
+          <input class="p-name" placeholder="Название" aria-label="Название проекта" maxlength="60">
+          <button type="button" class="p-save">Сохранить</button>
+          <button type="button" class="p-new">Новый</button>
+        </div>
+        <div class="row">
+          <select class="p-list" aria-label="Сохранённые проекты"></select>
+          <button type="button" class="p-delete">Удалить</button>
+        </div>
+        <p class="hint p-status" role="status"></p>
+      </div>
+    </section>
+  </main>
+  <main id="view-signs" hidden>
+    <div class="work wide">
+      <div class="tabs"><button type="button" id="sg-knit" aria-pressed="true">Спицы</button><button type="button" id="sg-hook" aria-pressed="false">Крючок</button></div>
+      <input type="search" id="sg-search" class="search" placeholder="Поиск" aria-label="Поиск знака">
+      <p id="sg-count" class="hint"></p>
+      <div id="sg-list" class="signs"></div>
+      <p class="hint" data-keep>В разных изданиях знаки различаются: сверяйтесь с легендой своей схемы.</p>
+    </div>
+  </main>
+  <main id="view-chart" hidden>
+    <section class="panel">
+      <h2>Готовые узоры</h2>
+      <div class="row"><select id="examples" aria-label="Готовые узоры"><option value="">Выберите узор…</option></select></div>
+      <h2>Кисть</h2>
+      <div id="colors" class="swatches"></div>
+      <select id="symbol-group" aria-label="Раздел знаков"></select>
+      <div id="symbols" class="symbols"></div>
+      <p id="symbol-name" class="hint" aria-live="polite">Лицевая</p>
+      <h2>Размер</h2>
+      <div class="fields">
+        <label><span>Петель в ширину</span><span class="num"><input id="chart-cols" type="number" min="2" max="80"></span></label>
+        <label><span>Рядов в высоту</span><span class="num"><input id="chart-rows" type="number" min="2" max="100"></span></label>
+      </div>
+      <label class="check"><input type="checkbox" id="chart-round"> Вяжу по кругу</label>
+      <div class="row"><button type="button" id="undo">Отменить</button><button type="button" id="clear">Очистить</button></div>
+    </section>
+    <section class="work">
+      <div class="panel" id="scan-ref" hidden><h2>Ваш лист</h2><p id="scan-note" class="hint"></p><img id="scan-img" alt="Фото схемы"></div>
+      <div class="panel"><h2>Как будет выглядеть</h2><div id="preview"></div></div>
+      <div class="panel"><h2>Схема</h2><p class="hint">Читается снизу вверх, со стороны номера ряда. Знаки показаны так, как петля выглядит с лицевой стороны. Жёлтая рамка — текущий ряд.</p><div id="board"></div></div>
+      <div class="panel">
+        <h2>Вязание по схеме</h2>
+        <p id="row-now" class="answer" aria-live="polite"></p>
+        <button type="button" id="row-big" class="small">На весь экран</button>
+        <div class="row"><button type="button" id="row-down">Предыдущий ряд</button><button type="button" id="row-up" class="primary">Следующий ряд</button></div>
+        <details><summary>Все ряды текстом (снизу вверх)</summary><ol id="all-rows"></ol></details>
+        <p class="hint">«*…* × 3» — повторить то, что между звёздочками, три раза. Кромочные петли в схему не входят.</p>
+      </div>
+      <div class="panel" id="filet-panel" hidden>
+        <h2>Крючком: филейная сетка</h2>
+        <p id="filet-start" class="hint" data-keep></p>
+        <div id="filet-chart" class="preview"></div>
+        <ol id="filet-rows"></ol>
+      </div>
+      <button type="button" id="filet-show">Крючком (филе)</button>
+      <div class="panel" id="chart-projects">
+        <h2>Проект</h2>
+        <div class="row">
+          <input class="p-name" placeholder="Название, например «Узор для шапки»" aria-label="Название проекта" maxlength="60">
+          <button type="button" class="p-save">Сохранить</button>
+          <button type="button" class="p-new">Новый</button>
+        </div>
+        <div class="row">
+          <select class="p-list" aria-label="Сохранённые проекты"></select>
+          <button type="button" class="p-delete">Удалить</button>
+        </div>
+        <p class="hint p-status" role="status"></p>
+      </div>
+    </section>
+  </main>
+  <main id="view-model" hidden>
+    <form id="model-form" class="panel">
+      <h2 id="model-title"></h2>
+      <p id="model-level" class="hint"></p>
+      <h3 class="step">1. Ваши мерки</h3>
+      <div class="row"><button type="button" id="model-help" aria-pressed="false">Как снимать мерки</button></div>
+      <label class="row inline" id="model-size-row">Размер <select id="model-size"></select></label>
+      <div id="model-fields" class="fields"></div>
+      <label class="row inline">Ширина ткани <select id="model-width"><option value="150">150 см</option><option value="140">140 см</option><option value="110">110 см</option><option value="90">90 см</option></select></label>
+      <label class="check"><input type="checkbox" id="model-nap"> Ткань с ворсом или направленным рисунком</label>
+    </form>
+    <section class="work">
+      <div class="panel"><h3 class="step">2. Что понадобится</h3><ul id="model-need"></ul></div>
+      <div class="panel"><h3 class="step">3. Проверьте детали</h3><p id="model-notes" class="hint"></p><div id="model-pieces"></div></div>
+      <div class="panel"><h3 class="step">4. Так разложить на ткани</h3><svg id="model-cloth" class="cloth" role="img" aria-label="Раскладка"></svg><p id="model-cloth-note" class="hint"></p></div>
+      <details class="panel" id="model-steps-box"><summary><h2>Порядок пошива</h2></summary><ol id="model-steps"></ol></details>
+      <div class="panel sticky"><div class="row"><button type="button" id="model-pdf" class="primary">5. Скачать выкройку PDF</button></div><p id="model-status" class="hint" role="status"></p></div>
+      <div class="panel" id="model-projects">
+        <h2>Проект</h2>
+        <div class="row"><input class="p-name" placeholder="Название" aria-label="Название проекта" maxlength="60"><button type="button" class="p-save">Сохранить</button><button type="button" class="p-new">Новый</button></div>
+        <div class="row"><select class="p-list" aria-label="Сохранённые проекты"></select><button type="button" class="p-delete">Удалить</button></div>
+        <p class="hint p-status" role="status"></p>
+      </div>
+    </section>
+  </main>
+  <main id="view-knit" hidden>
+    <form id="km-form" class="panel">
+      <h2 id="km-title"></h2>
+      <h3 class="step">1. Свяжите образец и впишите мерки</h3>
+      <p class="hint">Образец 10 × 10 см постирайте и высушите, потом посчитайте петли и ряды.</p>
+      <div class="row"><button type="button" id="km-help" aria-pressed="false">Как снимать мерки</button></div>
+      <label class="row inline" id="km-size-row">Размер <select id="km-size"></select></label>
+      <div id="km-fields" class="fields"></div>
+    </form>
+    <section class="work">
+      <div class="panel"><h3 class="step">2. Что понадобится</h3><ul id="km-need"></ul><div class="row"><a class="button" href="#/tech">Как вязать петли</a><button type="button" id="km-edit" hidden>Изменить вещь</button></div></div>
+      <div class="panel" id="km-yarn"></div>
+      <div class="panel" id="km-player">
+        <h3 class="step">3. Вяжите по шагам</h3>
+        <p id="km-notes" class="hint"></p>
+        <div id="km-bar" class="bar"></div>
+        <p id="km-progress" class="hint"></p>
+        <h2 id="km-step-title"></h2>
+        <div id="km-picture"></div>
+        <p class="legend"><i class="l-now"></i>вяжем сейчас <i class="l-done"></i>уже связано <i class="l-next"></i>впереди</p>
+        <div id="km-counter">
+          <div class="count"><b id="km-row">0</b><span id="km-total"></span></div>
+          <button type="button" id="km-big" class="small">На весь экран</button>
+          <div class="row"><button type="button" id="km-minus" aria-label="Минус ряд">−1</button><button type="button" id="km-plus" class="primary">+1 ряд</button><button type="button" id="km-ten">+10</button></div>
+        </div>
+        <p id="km-text"></p>
+        <div id="km-pattern">
+          <p id="km-pattern-name" class="hint"></p>
+          <div class="swatches"><div id="km-pattern-fabric"></div><div id="km-pattern-chart"></div></div>
+          <p class="hint">Слева — как выглядит полотно, справа — схема: | лицевая, — изнаночная.</p>
+        </div>
+        <div class="row"><button type="button" id="km-prev">← Назад</button><button type="button" id="km-next" class="primary">Шаг готов →</button></div>
+      </div>
+      <div class="panel"><h3 class="step">Все шаги в картинках</h3><div id="km-all" class="list"></div></div>
+      <div class="panel" id="km-projects">
+        <h2>Проект</h2>
+        <p class="hint">Сохраните проект, чтобы шаг и счётчик рядов не потерялись.</p>
+        <div class="row"><input class="p-name" placeholder="Название" aria-label="Название проекта" maxlength="60"><button type="button" class="p-save">Сохранить</button><button type="button" class="p-new">Новый</button></div>
+        <div class="row"><select class="p-list" aria-label="Сохранённые проекты"></select><button type="button" class="p-delete">Удалить</button></div>
+        <p class="hint p-status" role="status"></p>
+      </div>
+    </section>
+  </main>
+  <main id="view-file" hidden>
+    <section class="panel">
+      <h2>Проект</h2>
+      <div class="row"><input id="file-name" aria-label="Название проекта" maxlength="60"></div>
+      <div class="row"><button type="button" id="file-save" class="primary">Сохранить</button><button type="button" id="file-delete">Удалить</button></div>
+      <p id="file-status" class="hint" role="status"></p>
+      <div id="file-page-box" class="row" hidden><select id="file-page" aria-label="Страница"></select></div>
+      <label class="row inline">Увеличение <input type="range" id="file-zoom" min="50" max="400" value="100"></label>
+      <div id="file-fabric">
+        <div id="sheet-box" hidden>
+          <h2>Выкройка из PDF</h2>
+          <p id="sheet-info" class="hint"></p>
+          <label class="row inline" id="sheet-size-row">Размер <select id="sheet-size"></select></label>
+          <div class="row"><button type="button" id="sheet-go" class="primary">Распознать всю выкройку</button></div>
+        </div>
+        <h2>Масштаб и печать</h2>
+        <p id="size-info" class="hint"></p>
+        <div class="row"><button type="button" id="calib">Отметить отрезок</button></div>
+        <label class="row inline">Его длина, см <input id="calib-cm" inputmode="decimal" value="10"></label>
+        <div class="row"><button type="button" id="calib-ok">Задать масштаб</button></div>
+        <div class="row"><button type="button" id="tile" class="primary">Скачать на листах A4</button></div>
+        <h2>Детали</h2>
+        <p class="hint">Приложение найдёт замкнутые контуры, а вы поправите их точками.</p>
+        <div class="row"><button type="button" id="trace" class="primary">Распознать детали</button></div>
+        <div id="trace-tools" hidden>
+          <p id="trace-info" class="hint"></p>
+          <div class="row"><select id="trace-cut" aria-label="Как кроить деталь"><option value="one">Кроить 1 раз</option><option value="pair">2 зеркальные</option><option value="fold">Есть сторона по сгибу</option></select></div>
+          <div class="row"><button type="button" id="trace-del-point">Удалить точку</button><button type="button" id="trace-del-piece">Удалить деталь</button></div>
+          <label class="row inline">Добавить припуск, см <input id="trace-allow" inputmode="decimal" value="0"></label>
+          <div class="row"><button type="button" id="trace-go" class="primary">Раскладка на ткани и печать</button></div>
+        </div>
+      </div>
+      <div id="file-yarn">
+        <h2>Отметка ряда</h2>
+        <p class="hint">Нажмите на схему у первого ряда, подберите высоту полосы и переходите по рядам.</p>
+        <p id="row-counter" class="answer"></p>
+        <div class="row"><button type="button" id="mark-down">Ряд назад</button><button type="button" id="mark-up" class="primary">Следующий ряд</button></div>
+        <label class="row inline">Высота ряда <input type="range" id="row-size" min="0.005" max="0.15" step="0.001"></label>
+      </div>
+    </section>
+    <section class="work"><div class="panel stage-box"><canvas id="stage" aria-label="Загруженный файл"></canvas></div></section>
+  </main>
+</div>
+  <script src="vendor/pdf-lib.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+<div id="big" hidden role="dialog" aria-modal="true" aria-label="Счётчик рядов">
+  <button type="button" id="big-close">Закрыть</button>
+  <button type="button" id="big-plus" aria-label="Плюс ряд"><b id="big-row">0</b><span id="big-total"></span></button>
+  <p id="big-text"></p>
+  <button type="button" id="big-minus">−1</button>
+</div>
+</body>
+</html>
